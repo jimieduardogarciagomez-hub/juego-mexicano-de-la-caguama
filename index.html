@@ -14,6 +14,16 @@
 body.defeat-camera #app>*{opacity:0;pointer-events:none;transition:opacity .24s ease}
 body.defeat-camera #result-overlay{background:rgba(4,13,16,.2);backdrop-filter:none}
 body.defeat-camera #result-overlay .card{background:rgba(18,32,36,.91);box-shadow:0 18px 70px #000b}
+
+.board-wrap{position:relative}
+.terminals{position:absolute;inset:0;pointer-events:none;z-index:4}
+.terminal{position:absolute;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 3px 4px #0009);transition:filter .18s,transform .18s}
+.terminal svg{display:block;width:100%;height:100%;overflow:visible}
+.terminal span{position:absolute;top:-13px;left:50%;transform:translateX(-50%);padding:1px 5px;border-radius:8px;background:#172b30;color:#fff0bc;font-size:8px;letter-spacing:.08em;font-weight:1000}
+.terminal.male{width:48px;height:34px}.terminal.female{width:34px;height:38px}
+.terminal.latched{filter:drop-shadow(0 0 8px #ffe46c) drop-shadow(0 0 15px #68ffc0);transform:scale(1.08)}
+.terminal.latched:after{content:"✦";position:absolute;left:50%;top:50%;color:#fff5a6;font-size:25px;text-shadow:0 0 10px #6fffbd;animation:terminalSpark .48s ease-out both}
+@keyframes terminalSpark{from{opacity:1;transform:translate(-50%,-50%) scale(.25) rotate(0)}to{opacity:0;transform:translate(-50%,-50%) scale(1.5) rotate(45deg)}}
 </style>
 </head>
 <body>
@@ -21,8 +31,8 @@ body.defeat-camera #result-overlay .card{background:rgba(18,32,36,.91);box-shado
 <main id="app">
  <header class="topbar"><div class="wordmark">DON JOSÉ <span>Y EL POSTE</span></div><div id="mode-label" class="wordmark">REPARACIÓN DE BARRIO</div></header>
  <section class="hud" aria-label="Marcador"><div class="hud-item">NIVEL<strong id="level-label">1/10</strong></div><div class="hud-item time" id="time-box">TIEMPO<strong id="time-label">01:30</strong><div class="bar"><i id="time-bar"></i></div></div><div class="hud-item">GIROS<strong id="moves-label">0</strong></div><div class="hud-item">RUTA<strong id="route-label">BUSCANDO</strong></div></section>
- <div class="board-wrap" id="board-wrap"><div class="board" id="board" role="group" aria-label="Cuadrícula del circuito"></div><div class="board-toast" id="board-toast"><span id="toast-message"></span></div></div>
- <footer class="controls"><button class="control" id="pause-btn" aria-label="Pausar"><span class="ico">Ⅱ</span><span class="label">Pausa</span></button><button class="control" id="restart-btn" aria-label="Reiniciar nivel"><span class="ico">↻</span><span class="label">Reiniciar</span></button><button class="control" id="sound-btn" aria-label="Silenciar sonido"><span class="ico" id="sound-icon">♫</span><span class="label">Sonido</span></button></footer>
+ <div class="board-wrap" id="board-wrap"><div class="board" id="board" role="group" aria-label="Cuadrícula del circuito"></div><div class="terminals" aria-hidden="true"><div class="terminal male" id="source-plug"><svg viewBox="0 0 52 36"><path d="M1 18h12" stroke="#283b39" stroke-width="5"/><rect x="11" y="7" width="25" height="22" rx="8" fill="#e6bf67" stroke="#fff0bc" stroke-width="2"/><path d="M36 12h12M36 22h12" stroke="#d9e1d7" stroke-width="4" stroke-linecap="round"/></svg><span>INICIO</span></div><div class="terminal female" id="exit-socket"><svg viewBox="0 0 44 46"><rect x="3" y="3" width="38" height="40" rx="9" fill="#e4d8b7" stroke="#fff0bc" stroke-width="2"/><rect x="12" y="12" width="5" height="16" rx="2" fill="#344744"/><rect x="27" y="12" width="5" height="16" rx="2" fill="#344744"/><circle cx="22" cy="35" r="2" fill="#50615a"/></svg><span>FIN</span></div></div><div class="board-toast" id="board-toast"><span id="toast-message"></span></div></div>
+ <footer class="controls"><button class="control" id="pause-btn" aria-label="Pausar"><span class="ico">Ⅱ</span><span class="label">Pausa</span></button><button class="control" id="restart-btn" aria-label="Reiniciar nivel"><span class="ico">↻</span><span class="label">Reiniciar</span></button><button class="control" id="connect-btn" aria-label="Probar conexión"><span class="ico">⚡</span><span class="label">Probar</span></button><button class="control" id="sound-btn" aria-label="Silenciar sonido"><span class="ico" id="sound-icon">🔊</span><span class="label">Sonido</span></button></footer>
 </main>
 <section class="overlay" id="intro-overlay"><div class="card"><div class="kicker">Una aventura de barrio</div><h1>Don José<br><em>y el Poste</em></h1><p>¡Don José, se fue la luz en todo el barrio! Tienes que reconectar el cable hasta tu casa <b>ANTES</b> de que se acabe el tiempo. Si el reloj llega a cero, llegará el cobrador de la luz, te bajará de la escalera y te tirará tu caguama. <b>¡APÚRATE!</b></p><div class="card-actions"><button class="bigbtn" id="start-btn">¡EMPEZAR!</button></div><p class="instructions">Toca o haz clic en los bloques para girarlos. Une el poste con la casa y devuelve la luz a la cuadra.</p><p class="warning">Ficción de caricatura. No manipules instalaciones eléctricas reales.</p></div></section>
 <section class="overlay hidden" id="pause-overlay"><div class="card"><div class="kicker">El reloj está detenido</div><h1 class="titleline">Pausa de banqueta</h1><p>Toma aire. Don José sigue esperando en la escalera.</p><div class="card-actions"><button class="bigbtn" id="resume-btn">Continuar</button><button class="bigbtn secondary" id="pause-restart-btn">Reiniciar nivel</button></div></div></section>
@@ -32,89 +42,107 @@ body.defeat-camera #result-overlay .card{background:rgba(18,32,36,.91);box-shado
 (()=>{'use strict';
 // ── 1. Configuración y estado ────────────────────────────────────────────────
 const LEVELS=[
- {size:3,time:90,decoys:0},{size:3,time:82,decoys:0},{size:3,time:74,decoys:1},
- {size:4,time:66,decoys:3},{size:4,time:58,decoys:4},{size:5,time:49,decoys:6},
- {size:6,time:36,decoys:9},{size:6,time:31,decoys:11},{size:8,time:18,decoys:8},
- {size:8,time:15,decoys:8,shuffle:true}
+ {size:3,time:92},{size:3,time:86},{size:4,time:80},{size:4,time:75},{size:5,time:70},
+ {size:5,time:66},{size:6,time:62},{size:6,time:59},{size:7,time:56},{size:8,time:54}
 ];
 const E=1,S=2,W=4,N=8,DIRS=[{bit:N,dr:-1,dc:0},{bit:E,dr:0,dc:1},{bit:S,dr:1,dc:0},{bit:W,dr:0,dc:-1}];
-const state={screen:'intro',level:0,seconds:0,elapsed:0,moves:0,grid:[],path:[],routeSet:new Set(),sourceDir:N,exitDir:E,exitIndex:0,playing:false,paused:false,sound:true,lastBeat:0,particles:[],collectorX:-.25,bottleY:0,failAge:0,shake:0,winAge:0,swapDone:false};
+const state={screen:'intro',level:0,seconds:0,elapsed:0,moves:0,grid:[],path:[],routeSet:new Set(),sourceDir:N,exitDir:E,exitIndex:0,playing:false,paused:false,sound:true,lastBeat:0,particles:[],lastSourceLatched:false,lastExitLatched:false,musicNext:0,musicBeat:0,collectorX:-.25,bottleY:0,failAge:0,shake:0,winAge:0,swapDone:false};
 const $=s=>document.querySelector(s),canvas=$('#scene'),ctx=canvas.getContext('2d'),boardEl=$('#board');let cw=0,ch=0,dpr=1,lastFrame=0,audio=null,statusTimer=0;
 const fmt=s=>{let v=Math.max(0,Math.ceil(s));return`0${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`};
 function setScreen(name){state.screen=name;document.body.classList.toggle('defeat-camera',name==='defeating'||name==='lose');$('#intro-overlay').classList.toggle('hidden',name!=='intro');$('#pause-overlay').classList.toggle('hidden',name!=='pause');$('#result-overlay').classList.toggle('hidden',!['win','lose'].includes(name));}
 
 // ── 2. Generador de circuitos ────────────────────────────────────────────────
 function makeRoute(n){
- // Recorre una serpiente por n-1 columnas: primero se crea una ruta garantizada,
- // luego la última columna queda para piezas señuelo. El extremo termina en borde.
+ // Serpiente Hamiltoniana: cada casilla aparece exactamente una vez y las
+ // dos únicas conexiones externas pertenecen a la clavija INICIO y el FIN.
  const route=[];
  for(let r=0;r<n;r++){
-  if(r%2===0){for(let c=0;c<n-1;c++)route.push([r,c]);}
-  else{for(let c=n-2;c>=0;c--)route.push([r,c]);}
+  if(r%2===0){for(let c=0;c<n;c++)route.push([r,c]);}
+  else{for(let c=n-1;c>=0;c--)route.push([r,c]);}
  }
- const end=route[route.length-1],r=end[0],c=end[1];
- if(c<n-1){route.push([r,n-1]);state.exitDir=E;}else state.exitDir=W;
- state.exitIndex=route[route.length-1][0]*n+route[route.length-1][1];
- state.sourceDir=N;return route;
+ state.sourceDir=W;
+ const [er,ec]=route[route.length-1];state.exitDir=ec===n-1?E:W;state.exitIndex=er*n+ec;
+ return route;
 }
-function maskFor(route,index,n){let mask=0,[r,c]=route[index];
- if(index===0)mask|=state.sourceDir;else{let [pr,pc]=route[index-1];mask|=pr<r?N:pr>r?S:pc<c?W:E;}
- if(index===route.length-1)mask|=state.exitDir;else{let [nr,nc]=route[index+1];mask|=nr<r?N:nr>r?S:nc<c?W:E;}
+function maskFor(route,index){
+ const [r,c]=route[index];let mask=0;
+ if(index===0)mask|=state.sourceDir;else{const [pr,pc]=route[index-1];mask|=pr<r?N:pr>r?S:pc<c?W:E;}
+ if(index===route.length-1)mask|=state.exitDir;else{const [nr,nc]=route[index+1];mask|=nr<r?N:nr>r?S:nc<c?W:E;}
  return mask;
 }
 function rotateMask(m){return((m<<1)&15)|(m>>3)}
-function randomMask(){const options=[N|S,E|W,N|E,E|S,S|W,W|N,N|E|S,E|S|W,S|W|N,W|N|E,15];return options[Math.random()*options.length|0]}
 function buildLevel(level){
- const cfg=LEVELS[level],n=cfg.size;state.level=level;state.seconds=cfg.time;state.elapsed=0;state.moves=0;state.paused=false;state.playing=true;state.failAge=0;state.winAge=0;state.swapDone=false;state.particles=[];
- state.path=makeRoute(n).map(([r,c])=>r*n+c);state.routeSet=new Set(state.path);state.grid=Array.from({length:n*n},()=>null);
- state.path.forEach((id,i)=>{const sol=maskFor(state.path.map(x=>[x/n|0,x%n]),i,n);let turns=Math.random()*4|0;state.grid[id]={base:sol,mask:sol,turns,solution:sol,decoy:false};for(let j=0;j<turns;j++)state.grid[id].mask=rotateMask(state.grid[id].mask)});
- let blanks=[];for(let i=0;i<n*n;i++)if(!state.grid[i])blanks.push(i);
- // La última columna contiene señuelos con formas de L, T, recta y cruz.
- for(let k=0;k<Math.min(cfg.decoys,blanks.length);k++){const id=blanks.splice(Math.random()*blanks.length|0,1)[0],mask=randomMask();state.grid[id]={base:mask,mask,turns:0,solution:mask,decoy:true};}
- // Evita que una mezcla aleatoria ya conecte el circuito al comenzar.
- if(isSolved()){const first=state.path[1];state.grid[first].mask=rotateMask(state.grid[first].mask);state.grid[first].turns=(state.grid[first].turns+1)%4;}
- state.exitIndex=state.path[state.path.length-1];renderBoard();updateHUD();$('#mode-label').textContent=cfg.shuffle?'¡DESAFÍO FINAL!':'REPARACIÓN DE BARRIO';$('#board-wrap').scrollTop=0;$('#board-wrap').scrollLeft=0;setScreen('play');
+ const cfg=LEVELS[level],n=cfg.size;state.level=level;state.seconds=cfg.time;state.elapsed=0;state.moves=0;state.paused=false;state.playing=true;state.failAge=0;state.winAge=0;state.particles=[];state.musicBeat=0;state.musicNext=audio?audio.currentTime+.08:0;
+ const route=makeRoute(n);state.path=route.map(([r,c])=>r*n+c);state.routeSet=new Set(state.path);state.grid=Array.from({length:n*n},()=>null);
+ state.path.forEach((id,i)=>{const solution=maskFor(route,i);let turns=Math.random()*4|0,mask=solution;for(let j=0;j<turns;j++)mask=rotateMask(mask);state.grid[id]={base:solution,mask,turns,solution,decoy:false};});
+ if(isSolved()){const id=state.path[1],p=state.grid[id];p.mask=rotateMask(p.mask);p.turns=(p.turns+1)%4;}
+ state.lastSourceLatched=false;state.lastExitLatched=false;renderBoard();updateHUD();$('#mode-label').textContent='REPARACIÓN DE BARRIO';$('#board-wrap').scrollTop=0;$('#board-wrap').scrollLeft=0;setScreen('play');
 }
 
 // ── 3. BFS, conexión eléctrica y victoria ────────────────────────────────────
-function poweredSet(){const n=LEVELS[state.level].size,seen=new Set();if(!state.grid[0]||!(state.grid[0].mask&state.sourceDir))return seen;const q=[0];seen.add(0);
+function poweredSet(){
+ const n=LEVELS[state.level].size,seen=new Set();if(!state.grid[0]||!(state.grid[0].mask&state.sourceDir))return seen;
+ const q=[0];seen.add(0);
  while(q.length){const id=q.shift(),r=id/n|0,c=id%n,m=state.grid[id].mask;for(const d of DIRS){if(!(m&d.bit))continue;const rr=r+d.dr,cc=c+d.dc;if(rr<0||cc<0||rr>=n||cc>=n)continue;const next=rr*n+cc,other=state.grid[next];if(other&&(other.mask&opposite(d.bit))&&!seen.has(next)){seen.add(next);q.push(next)}}}
  return seen;
 }
 function opposite(bit){return bit===N?S:bit===E?W:bit===S?N:E}
-function isSolved(){const lit=poweredSet(),end=state.grid[state.exitIndex];return !!(lit.has(state.exitIndex)&&end&&(end.mask&state.exitDir))}
-function renderBoard(){const n=LEVELS[state.level].size,maxWidth=Math.min(innerWidth*.88,720),tile=Math.min(70,Math.max(36,(maxWidth-16-(n-1)*4)/n));boardEl.style.setProperty('--size',n);boardEl.style.setProperty('--tile',`${tile}px`);boardEl.innerHTML='';state.grid.forEach((piece,i)=>{const b=document.createElement('button');b.className='piece'+(piece?.decoy?' decoy':'');b.type='button';b.dataset.i=i;if(!piece){b.disabled=true;b.setAttribute('aria-label','Casilla vacía')}else{b.setAttribute('aria-label',`Bloque ${i+1}; tocar para girar`);b.innerHTML=`<svg class="wire" viewBox="0 0 100 100" style="transform:rotate(${piece.turns*90}deg)" aria-hidden="true">${svgWires(piece.base)}</svg>`;b.addEventListener('click',()=>turnPiece(i))}boardEl.appendChild(b)});updatePower();}
+function isSolved(){
+ const n=LEVELS[state.level].size,lit=poweredSet();if(lit.size!==n*n)return false;
+ for(let id=0;id<state.grid.length;id++){
+  const p=state.grid[id];if(!p||p.mask.toString(2).replace(/0/g,'').length!==2)return false;const r=id/n|0,c=id%n;
+  for(const d of DIRS){if(!(p.mask&d.bit))continue;const rr=r+d.dr,cc=c+d.dc;
+   if(rr<0||cc<0||rr>=n||cc>=n){const source=id===0&&d.bit===state.sourceDir,exit=id===state.exitIndex&&d.bit===state.exitDir;if(!source&&!exit)return false;}
+   else{const next=rr*n+cc;if(!state.grid[next]||!(state.grid[next].mask&opposite(d.bit)))return false;}
+  }
+ }
+ return !!(state.grid[0].mask&state.sourceDir)&&(state.grid[state.exitIndex].mask&state.exitDir);
+}
+function renderBoard(){
+ const n=LEVELS[state.level].size,maxWidth=Math.min(innerWidth*.88,720),tile=Math.min(70,Math.max(36,(maxWidth-16-(n-1)*4)/n));boardEl.style.setProperty('--size',n);boardEl.style.setProperty('--tile',tile+'px');boardEl.innerHTML='';
+ state.grid.forEach((piece,i)=>{const b=document.createElement('button');b.className='piece';b.type='button';b.dataset.i=i;b.setAttribute('aria-label','Bloque de cable '+(i+1)+'; tocar para girar');b.innerHTML='<svg class="wire" viewBox="0 0 100 100" style="transform:rotate('+(piece.turns*90)+'deg)" aria-hidden="true">'+svgWires(piece.base)+'</svg>';b.addEventListener('click',()=>turnPiece(i));boardEl.appendChild(b)});
+ updatePower();requestAnimationFrame(positionTerminals);
+}
+function positionTerminals(){if(!state.grid.length||!boardEl.children.length)return;const wrap=$('#board-wrap'),wr=wrap.getBoundingClientRect(),startCell=boardEl.children[0].getBoundingClientRect(),endCell=boardEl.children[state.exitIndex].getBoundingClientRect(),plug=$('#source-plug'),socket=$('#exit-socket');plug.style.left=(startCell.left-wr.left-plug.offsetWidth+6)+'px';plug.style.top=(startCell.top-wr.top+(startCell.height-plug.offsetHeight)/2)+'px';const x=state.exitDir===E?endCell.right-wr.left-5:endCell.left-wr.left-socket.offsetWidth+5;socket.style.left=x+'px';socket.style.top=(endCell.top-wr.top+(endCell.height-socket.offsetHeight)/2)+'px';}
 function svgWires(mask){let s='';if(mask&N)s+='<line x1="50" y1="50" x2="50" y2="4"/>';if(mask&E)s+='<line x1="50" y1="50" x2="96" y2="50"/>';if(mask&S)s+='<line x1="50" y1="50" x2="50" y2="96"/>';if(mask&W)s+='<line x1="50" y1="50" x2="4" y2="50"/>';return s+'<circle cx="50" cy="50" r="8"/>'}
-function updatePower(){const lit=poweredSet();boardEl.querySelectorAll('.piece').forEach((el,i)=>el.classList.toggle('powered',lit.has(i)));const ok=isSolved();$('#route-label').textContent=ok?'CONECTADA':'BUSCANDO';$('#route-label').style.color=ok?'var(--mint)':'';}
-function turnPiece(i){if(!state.playing||state.paused||!state.grid[i])return;const p=state.grid[i],svg=boardEl.children[i].querySelector('.wire');p.turns=(p.turns+1)%4;p.mask=rotateMask(p.mask);svg.style.transform=`rotate(${p.turns*90}deg)`;state.moves++;playTone(330+state.moves%5*42,.045,'triangle',.035);$('#moves-label').textContent=state.moves;updatePower();if(isSolved())winLevel();}
+function updatePower(){const lit=poweredSet(),source=!!(state.grid[0]?.mask&state.sourceDir),finish=!!(state.grid[state.exitIndex]?.mask&state.exitDir);boardEl.querySelectorAll('.piece').forEach((el,i)=>el.classList.toggle('powered',lit.has(i)));$('#source-plug').classList.toggle('latched',source);$('#exit-socket').classList.toggle('latched',finish);if(source&&!state.lastSourceLatched)plugSound();if(finish&&!state.lastExitLatched)plugSound(true);state.lastSourceLatched=source;state.lastExitLatched=finish;const ok=isSolved();$('#route-label').textContent=ok?'CONECTADA':lit.size+'/'+state.grid.length;$('#route-label').style.color=ok?'var(--mint)':'';}
+function turnPiece(i){if(!state.playing||state.paused||!state.grid[i])return;const p=state.grid[i],svg=boardEl.children[i].querySelector('.wire');p.turns=(p.turns+1)%4;p.mask=rotateMask(p.mask);svg.style.transform='rotate('+(p.turns*90)+'deg)';state.moves++;rotateSound(p,i);$('#moves-label').textContent=state.moves;updatePower();if(isSolved())winLevel();}
 
 // ── 4. Audio sintetizado ─────────────────────────────────────────────────────
-function tone(freq,duration=.09,type='sine',volume=.04){if(!state.sound)return;try{audio??=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(freq,audio.currentTime);g.gain.setValueAtTime(volume,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+duration);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration)}catch{}}
-function playTone(f,d,t,v){tone(f,d,t,v)}function clickSound(){tone(360,.04,'square',.02)}
-function toggleSound(){state.sound=!state.sound;$('#sound-icon').textContent=state.sound?'♫':'×';$('#sound-btn').setAttribute('aria-label',state.sound?'Silenciar sonido':'Activar sonido');if(state.sound)tone(520,.08)}
+function ensureAudio(){try{audio??=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();return audio}catch{return null}}
+function tone(freq,duration=.09,type='sine',volume=.04){if(!state.sound)return;const ac=ensureAudio();if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(freq,ac.currentTime);g.gain.setValueAtTime(volume,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+duration);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+duration)}catch{}}
+function unlockAudio(){ensureAudio()}
+function rotateSound(piece,i){const ports=piece.mask.toString(2).replace(/0/g,'').length;tone(175+(i%7)*31,.055,'square',.026);setTimeout(()=>tone(330+ports*45,.045,'triangle',.018),28)}
+function uiButtonSound(btn){const id=btn.id||'',f=id==='start-btn'?560:id.includes('pause')||id==='resume-btn'?430:id.includes('restart')?340:id==='sound-btn'?650:id==='connect-btn'?250:500;tone(f,.055,'triangle',.024)}
+function plugSound(fin=false){tone(fin?920:680,.09,'sine',.048);setTimeout(()=>tone(fin?1240:980,.13,'triangle',.032),55)}
+function shortCircuit(){tone(125,.28,'sawtooth',.05);setTimeout(()=>tone(92,.23,'square',.035),110)}
+function tryConnect(){if(isSolved()){winLevel();return}shortCircuit();showStatus('Circuito incompleto: revisa los enchufes y la ruta')}
+function musicTick(){if(!state.playing||state.paused||!state.sound)return;const ac=ensureAudio();if(!ac)return;if(!state.musicNext)state.musicNext=ac.currentTime+.06;if(ac.currentTime<state.musicNext)return;const progress=1-Math.max(0,state.seconds)/LEVELS[state.level].time,interval=.68-.38*progress,root=[82.41,73.42,65.41,77.78][Math.floor(state.elapsed/3)%4];tone(root,.12,'triangle',.018);if(state.musicBeat%2===0)setTimeout(()=>tone(root*1.5,.085,'sine',.012),65);state.musicBeat++;state.musicNext=ac.currentTime+interval}
+function toggleSound(){state.sound=!state.sound;$('#sound-icon').textContent=state.sound?'🔊':'🔇';$('#sound-btn').setAttribute('aria-label',state.sound?'Silenciar sonido':'Activar sonido');if(state.sound){ensureAudio();tone(520,.08)}}
 function alarm(){tone(700,.13,'sine',.055);setTimeout(()=>tone(590,.14,'sine',.055),160)}
-function glassBreak(){if(!state.sound)return;tone(1450,.045,'square',.045);setTimeout(()=>tone(930,.16,'triangle',.035),35);setTimeout(()=>tone(240,.38,'sawtooth',.025),80);try{audio??=new(window.AudioContext||window.webkitAudioContext)();const size=Math.floor(audio.sampleRate*.35),buffer=audio.createBuffer(1,size,audio.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<size;i++){const fade=1-i/size;data[i]=(Math.random()*2-1)*fade*fade}const noise=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();noise.buffer=buffer;filter.type='highpass';filter.frequency.value=1100;gain.gain.value=.12;noise.connect(filter);filter.connect(gain);gain.connect(audio.destination);noise.start()}catch{}}
+function glassBreak(){if(!state.sound)return;tone(1450,.045,'square',.045);setTimeout(()=>tone(930,.16,'triangle',.035),35);setTimeout(()=>tone(240,.38,'sawtooth',.025),80);try{const ac=ensureAudio();if(!ac)return;const size=Math.floor(ac.sampleRate*.35),buffer=ac.createBuffer(1,size,ac.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<size;i++){const fade=1-i/size;data[i]=(Math.random()*2-1)*fade*fade}const noise=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain();noise.buffer=buffer;filter.type='highpass';filter.frequency.value=1100;gain.gain.value=.12;noise.connect(filter);filter.connect(gain);gain.connect(ac.destination);noise.start()}catch{}}
+function victorySound(){tone(523,.18,'triangle',.05);setTimeout(()=>tone(659,.18,'triangle',.05),130);setTimeout(()=>tone(784,.24,'sine',.055),260);setTimeout(()=>tone(1047,.4,'sine',.05),410)}
+function sadChord(){tone(196,.65,'sine',.04);setTimeout(()=>tone(233,.62,'triangle',.03),35);setTimeout(()=>tone(294,.7,'sine',.025),70)}
 
 // ── 5. Interfaz, niveles y reloj ─────────────────────────────────────────────
 function updateHUD(){const cfg=LEVELS[state.level];$('#level-label').textContent=`${state.level+1}/10`;
  $('#time-label').textContent=fmt(state.seconds);$('#moves-label').textContent=state.moves;$('#time-bar').style.transform=`scaleX(${Math.max(0,state.seconds/cfg.time)})`;
  const urgent=state.seconds<=5;$('#time-box').classList.toggle('urgent',urgent);}
 function startLevel(i){buildLevel(i);}
-function pauseGame(){if(!state.playing)return;state.paused=true;state.playing=false;setScreen('pause');clickSound()}
-function resumeGame(){state.paused=false;state.playing=true;setScreen('play');clickSound()}
-function restartLevel(){startLevel(state.level);clickSound()}
-function winLevel(){if(!state.playing)return;state.playing=false;state.winAge=0;for(let i=0;i<45;i++)state.particles.push({x:.5+(Math.random()-.5)*.2,y:.45+(Math.random()-.5)*.18,vx:(Math.random()-.5)*.6,vy:-Math.random()*.8-.2,life:1,color:['#73ffc2','#fff0a4','#ffae5c'][i%3]});tone(740,.18,'triangle',.06);setTimeout(()=>tone(990,.28,'sine',.05),130);
+function pauseGame(){if(!state.playing)return;state.paused=true;state.playing=false;setScreen('pause')}
+function resumeGame(){state.paused=false;state.playing=true;state.musicNext=audio?audio.currentTime+.08:0;setScreen('play')}
+function restartLevel(){startLevel(state.level)}
+function winLevel(){if(!state.playing)return;state.playing=false;state.winAge=0;for(let i=0;i<45;i++)state.particles.push({x:.5+(Math.random()-.5)*.2,y:.45+(Math.random()-.5)*.18,vx:(Math.random()-.5)*.6,vy:-Math.random()*.8-.2,life:1,color:['#73ffc2','#fff0a4','#ffae5c'][i%3]});victorySound();
  const final=state.level===9;$('#result-kicker').textContent=final?'MAESTRO ELECTRICISTA':'CIRCUITO COMPLETO';$('#result-title').textContent=final?'¡La cuadra te debe una!':'¡Volvió la luz!';$('#result-title').className='titleline victory';$('#result-copy').textContent=final?'Superaste los 10 niveles. Don José brinda con su esposa mientras el barrio vuelve a brillar.':`Nivel ${state.level+1} completado con ${state.moves} giros. La casa se ilumina y Don José celebra.`;
  const actions=$('#result-actions');actions.innerHTML='';if(final){addAction(actions,'Jugar otra vez',()=>startLevel(0));}else{addAction(actions,'Siguiente nivel →',()=>startLevel(state.level+1));}addAction(actions,'Repetir nivel',restartLevel,true);setScreen('win');}
-function beginDefeat(){if(!state.playing)return;state.playing=false;state.screen='defeating';state.failAge=0;state.collectorX=-.22;state.bottleY=0;state.glassPlayed=false;document.body.classList.add('defeat-camera');tone(170,.24,'sawtooth',.035);}
-function showDefeat(){tone(90,.34,'triangle',.05);$('#result-kicker').textContent='¡SE ACABÓ LA LUZ!';$('#result-title').textContent='¡Se acabó la luz!';$('#result-title').className='titleline fail';$('#result-copy').textContent='El cobrador llegó. La caguama cayó y el líquido se regó; Don José baja la cabeza y su esposa se lleva la mano a la frente.';const a=$('#result-actions');a.innerHTML='';addAction(a,'Intentar de nuevo',restartLevel);setScreen('lose');}
+function beginDefeat(){if(!state.playing)return;state.playing=false;state.screen='defeating';state.failAge=0;state.collectorX=-.22;state.bottleY=0;state.glassPlayed=false;document.body.classList.add('defeat-camera');tone(72,.32,'sawtooth',.06);}
+function showDefeat(){sadChord();$('#result-kicker').textContent='¡SE ACABÓ LA LUZ!';$('#result-title').textContent='¡Se acabó la luz!';$('#result-title').className='titleline fail';$('#result-copy').textContent='El cobrador llegó. La caguama cayó y el líquido se regó; Don José baja la cabeza y su esposa se lleva la mano a la frente.';const a=$('#result-actions');a.innerHTML='';addAction(a,'Intentar de nuevo',restartLevel);setScreen('lose');}
 function addAction(parent,label,fn,secondary=false){const b=document.createElement('button');b.className='bigbtn'+(secondary?' secondary':'');b.textContent=label;b.onclick=fn;parent.appendChild(b)}
 function showStatus(msg){const el=$('#status');el.textContent=msg;el.classList.add('show');clearTimeout(statusTimer);statusTimer=setTimeout(()=>el.classList.remove('show'),1200)}
 function onFrame(now){const dt=Math.min(.05,(now-lastFrame)/1000||0);lastFrame=now;
- if(state.playing&&!state.paused){state.seconds-=dt;state.elapsed+=dt;updateHUD();if(state.seconds<=5&&Math.floor(state.seconds)!==state.lastBeat){state.lastBeat=Math.floor(state.seconds);alarm()}if(state.seconds<=0)beginDefeat();if(LEVELS[state.level].shuffle&&!state.swapDone&&state.elapsed>LEVELS[state.level].time*.52)shuffleDecoys();}
+ if(state.playing&&!state.paused){state.seconds-=dt;state.elapsed+=dt;updateHUD();if(state.seconds<=5&&Math.floor(state.seconds)!==state.lastBeat){state.lastBeat=Math.floor(state.seconds);alarm()}if(state.seconds<=0)beginDefeat();musicTick();}
  if(state.screen==='defeating'){state.failAge+=dt;state.collectorX=Math.min(cw<600?.08:.22,state.collectorX+dt*.48);state.bottleY=Math.min(1,state.failAge>1.65?(state.failAge-1.65)*1.55:0);if(state.failAge>1.68&&!state.glassPlayed){state.glassPlayed=true;glassBreak()}if(state.failAge>3.8)showDefeat();}
  drawScene(now/1000);requestAnimationFrame(onFrame);}
-function shuffleDecoys(){const ids=[];state.grid.forEach((p,i)=>{if(p?.decoy)ids.push(i)});if(ids.length>=2){let a=ids[0],b=ids[ids.length-1];[state.grid[a],state.grid[b]]=[state.grid[b],state.grid[a]];state.swapDone=true;renderBoard();showStatus('¡Se movieron los señuelos!');tone(250,.16,'sawtooth',.04)}}
 function resize(){dpr=Math.min(2,window.devicePixelRatio||1);cw=innerWidth;ch=innerHeight;canvas.width=Math.round(cw*dpr);canvas.height=Math.round(ch*dpr);canvas.style.width=cw+'px';canvas.style.height=ch+'px';ctx.setTransform(dpr,0,0,dpr,0,0);drawScene(performance.now()/1000)}
 
 // ── 6. Ilustración procedural del barrio en Canvas ──────────────────────────
@@ -206,10 +234,11 @@ function drawCollector(x,y){ctx.save();ctx.translate(x,y);ctx.scale(1.7,1.7);con
 function drawConfetti(t){for(const p of state.particles){p.x+=p.vx*.007;p.y+=p.vy*.007;p.vy+=.008;p.life-=.004;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.fillRect(p.x*cw,p.y*ch,5,8)}ctx.globalAlpha=1}
 
 // ── 7. Controles / arranque ──────────────────────────────────────────────────
-$('#start-btn').addEventListener('click',()=>{if(state.screen!=='intro')return;clickSound();try{startLevel(0)}catch(error){console.error(error);showStatus('No se pudo iniciar: '+error.message)}});
-$('#pause-btn').addEventListener('click',pauseGame);$('#resume-btn').addEventListener('click',resumeGame);$('#restart-btn').addEventListener('click',restartLevel);$('#pause-restart-btn').addEventListener('click',()=>{setScreen('play');restartLevel()});$('#sound-btn').addEventListener('click',toggleSound);
+document.addEventListener('pointerdown',unlockAudio,{once:true});document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.classList.contains('piece'))uiButtonSound(b)});
+$('#start-btn').addEventListener('click',()=>{if(state.screen!=='intro')return;try{startLevel(0)}catch(error){console.error(error);showStatus('No se pudo iniciar: '+error.message)}});
+$('#pause-btn').addEventListener('click',pauseGame);$('#resume-btn').addEventListener('click',resumeGame);$('#restart-btn').addEventListener('click',restartLevel);$('#pause-restart-btn').addEventListener('click',()=>{setScreen('play');restartLevel()});$('#sound-btn').addEventListener('click',toggleSound);$('#connect-btn').addEventListener('click',tryConnect);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.playing)pauseGame();else if(e.key.toLowerCase()==='r'&&state.playing)restartLevel();else if(e.key===' '&&state.playing){e.preventDefault();pauseGame()}});
-window.addEventListener('resize',resize,{passive:true});resize();requestAnimationFrame(onFrame);
+window.addEventListener('resize',resize,{passive:true});window.addEventListener('resize',positionTerminals,{passive:true});resize();requestAnimationFrame(onFrame);
 })();
 </script>
 </body>

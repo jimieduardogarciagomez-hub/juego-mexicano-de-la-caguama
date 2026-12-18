@@ -73,7 +73,7 @@ const LEVELS=[
 ];
 const E=1,S=2,W=4,N=8,DIRS=[{bit:N,dr:-1,dc:0},{bit:E,dr:0,dc:1},{bit:S,dr:1,dc:0},{bit:W,dr:0,dc:-1}];
 function estimatedLevelTime(c,level){const tiles=c.size*c.size,controls=c.relays+c.dials+c.levers+c.traps,chords=Math.min(Math.floor(tiles*.24),2+Math.floor(level*1.2)),events=level>=7?3:level>=4?2:1,actions=tiles*1.5+c.dials*1.5+c.relays+c.levers+c.traps+chords,thinking=tiles*1.7+controls*2.3+chords*.7,work=actions*.55+thinking+events*(5+c.sabotagePenalty);return Math.ceil(work+Math.max(16,work*.18))+60}
-LEVELS.forEach((c,i)=>c.time=estimatedLevelTime(c,i));
+LEVELS.forEach(c=>c.time=60);
 const state={screen:'intro',level:0,seconds:0,elapsed:0,moves:0,grid:[],path:[],routeSet:new Set(),relayIds:[],nextRelay:0,sourceDir:N,exitDir:E,exitIndex:0,playing:false,paused:false,lastBeat:0,particles:[],lastSourceLatched:false,lastExitLatched:false,musicNext:0,musicBeat:0,collectorX:-.25,bottleY:0,failAge:0,shake:0,winAge:0,swapDone:false,leverIds:[],nextLever:0,trapIds:[],nextTrap:0,sound:true,volume:.7,saboteur:{phase:'idle',target:null,nextAt:0,eventCount:0,requiredEvents:1,animAge:0,force:1,displaced:null,restoreMask:null,restoreTurns:null}};
 const $=s=>document.querySelector(s),canvas=$('#scene'),ctx=canvas.getContext('2d'),boardEl=$('#board');let cw=0,ch=0,dpr=1,lastFrame=0,audio=null,audioMaster=null,musicBus=null,compressor=null,statusTimer=0;
 const fmt=s=>{let v=Math.max(0,Math.ceil(s));return`0${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}`};$('#time-label').textContent=fmt(LEVELS[0].time);

@@ -128,6 +128,7 @@ function buildLevel(level){
 }
 
 // ── 3. BFS, conexión eléctrica y victoria ────────────────────────────────────
+function opposite(bit){return bit===N?S:bit===E?W:bit===S?N:E}
 function poweredSet(){
  const lit=new Set(),n=LEVELS[state.level].size,live=p=>!!p&&(p.relayOrder===undefined||p.relayOn)&&(p.dialTarget===undefined||p.dialState===p.dialTarget)&&(p.leverTarget===undefined||p.leverState===p.leverTarget)&&(p.trapOrder===undefined||!p.trapArmed);
  let connected=true,previous=null;
